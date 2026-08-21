@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="10% Grind">
+<meta name="theme-color" content="#0A0A0A">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>The 10% Grind</title>
+<style>
+:root{--bg:#0A0A0A;--bg2:#111;--bg3:#1a1a1a;--b:#222;--w:#fff;--d1:rgba(255,255,255,0.75);--d2:rgba(255,255,255,0.45);--d3:rgba(255,255,255,0.2);--d4:rgba(255,255,255,0.07);}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;}
+body{background:var(--bg);color:var(--w);font-family:'Courier New',monospace;max-width:430px;margin:0 auto;display:flex;flex-direction:column;height:100vh;}
+.screen{display:none;flex-direction:column;flex:1;overflow-y:auto;padding-bottom:80px;}
+.screen.active{display:flex;}
+.header{padding:14px 24px 12px;border-bottom:0.5px solid var(--b);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.header-date{font-size:9px;color:var(--d2);letter-spacing:2px;}
+.logo-svg{width:140px;height:140px;}
+.nav{display:flex;justify-content:space-around;align-items:center;padding:12px 0 18px;border-top:0.5px solid var(--b);position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:var(--bg);z-index:100;}
+.nav-btn{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:none;cursor:pointer;padding:4px 18px;}
+.nav-icon{font-size:17px;color:var(--d3);transition:color 0.2s;}
+.nav-label{font-family:'Courier New',monospace;font-size:8px;letter-spacing:2px;color:var(--d3);transition:color 0.2s;}
+.nav-btn.active .nav-icon,.nav-btn.active .nav-label{color:var(--w);}
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--w);color:var(--bg);padding:10px 20px;border-radius:4px;font-family:'Courier New',monospace;font-size:11px;letter-spacing:2px;opacity:0;transition:opacity 0.3s;pointer-events:none;white-space:nowrap;z-index:200;}
+.toast.show{opacity:1;}
+
+/* MISSED DAY BANNER */
+.missed-banner{margin:16px 24px 0;padding:14px 16px;border:0.5px solid rgba(255,255,255,0.3);border-radius:6px;display:none;}
+.missed-banner.show{display:block;}
+.missed-title{font-size:10px;font-weight:700;letter-spacing:3px;margin-bottom:8px;}
+.missed-days{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;}
+.missed-day-btn{padding:6px 12px;background:var(--bg3);border:0.5px solid var(--b);border-radius:4px;color:var(--d1);font-family:'Courier New',monospace;font-size:10px;letter-spacing:2px;cursor:pointer;}
+.missed-day-btn:hover{background:var(--w);color:var(--bg);}
+.missed-note{font-size:9px;color:var(--d2);letter-spacing:1px;line-height:1.5;}
+
+/* HOME */
+.home-hero{padding:20px 24px 0;}
+.home-day-label{font-size:10px;color:var(--d2);letter-spacing:5px;margin-bottom:6px;}
+.home-km{font-size:80px;font-weight:700;line-height:1;letter-spacing:-4px;}
+.home-km-label{font-size:10px;color:var(--d2);letter-spacing:5px;margin-top:6px;}
+.home-status{font-size:11px;color:var(--d2);font-style:italic;margin-top:4px;}
+.home-progress{padding:20px 24px 0;}
+.prog-track{height:2px;background:var(--d4);border-radius:2px;}
+.prog-fill{height:2px;background:var(--w);border-radius:2px;transition:width 0.5s;}
+.prog-labels{display:flex;justify-content:space-between;margin-top:6px;}
+.prog-lbl{font-size:9px;color:var(--d3);letter-spacing:1px;}
+.home-divider{height:0.5px;background:var(--d4);margin:20px 24px 0;}
+.home-stats{display:grid;grid-template-columns:1fr 1fr 1fr;margin:16px 24px 0;}
+.hstat{display:flex;flex-direction:column;gap:4px;}
+.hstat+.hstat{padding-left:16px;border-left:0.5px solid var(--b);}
+.hstat-val{font-size:22px;font-weight:700;}
+.hstat-lbl{font-size:8px;color:var(--d2);letter-spacing:2px;}
+.complete-btn{margin:20px 24px 0;padding:18px;background:var(--w);border:none;border-radius:6px;color:var(--bg);font-family:'Courier New',monospace;font-size:12px;font-weight:700;letter-spacing:4px;cursor:pointer;width:calc(100% - 48px);transition:background 0.15s;}
+.complete-btn:hover{background:#ddd;}
+.complete-btn.done{background:var(--bg3);color:var(--d2);cursor:default;}
+
+/* FINISHER SCREEN */
+.finisher-screen{position:fixed;inset:0;background:var(--bg);z-index:400;display:none;flex-direction:column;align-items:center;justify-content:center;padding:40px 32px;text-align:center;max-width:430px;margin:0 auto;}
+.finisher-screen.show{display:flex;}
+.finisher-logo{width:120px;height:120px;margin-bottom:32px;}
+.finisher-title{font-size:11px;letter-spacing:6px;color:var(--d2);margin-bottom:16px;}
+.finisher-headline{font-size:36px;font-weight:700;line-height:1.15;letter-spacing:-1px;margin-bottom:24px;}
+.finisher-divider{height:0.5px;width:80px;background:var(--d3);margin:0 auto 24px;}
+.finisher-text{font-size:12px;color:var(--d2);line-height:1.8;letter-spacing:0.5px;margin-bottom:32px;}
+.finisher-stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;margin-bottom:36px;}
+.finisher-stat{padding:14px;border:0.5px solid var(--b);border-radius:6px;}
+.finisher-stat-val{font-size:22px;font-weight:700;}
+.finisher-stat-lbl{font-size:8px;color:var(--d2);letter-spacing:2px;margin-top:4px;}
+.finisher-btn{padding:16px 32px;background:var(--w);border:none;border-radius:6px;color:var(--bg);font-family:'Courier New',monospace;font-size:11px;font-weight:700;letter-spacing:4px;cursor:pointer;width:100%;margin-bottom:12px;}
+.finisher-reset{padding:12px;background:transparent;border:0.5px solid var(--b);border-radius:6px;color:var(--d2);font-family:'Courier New',monospace;font-size:10px;letter-spacing:3px;cursor:pointer;width:100%;}
+.finisher-reset:hover{border-color:var(--w);color:var(--w);}
+.finisher-hash{font-size:9px;color:var(--d3);letter-spacing:3px;margin-top:20px;}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:300;display:none;align-items:flex-end;justify-content:center;}
+.modal-overlay.show{display:flex;}
+.modal{background:var(--bg2);border-radius:12px 12px 0 0;width:100%;max-width:430px;padding:20px 20px 32px;display:flex;flex-direction:column;gap:14px;max-height:92vh;overflow-y:auto;}
+.modal-title{font-size:10px;font-weight:700;letter-spacing:4px;color:var(--d2);}
+.post-card{width:100%;aspect-ratio:1;background:#0A0A0A;border-radius:8px;overflow:hidden;position:relative;flex-shrink:0;}
+.post-photo{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0.3;}
+.post-inner{position:absolute;inset:0;padding:22px;display:flex;flex-direction:column;justify-content:space-between;}
+.post-top{display:flex;align-items:flex-start;justify-content:space-between;}
+.post-logo{width:68px;height:68px;}
+.post-day-block{text-align:right;}
+.post-day-lbl{font-size:9px;color:rgba(255,255,255,0.35);letter-spacing:3px;}
+.post-day-num{font-size:38px;font-weight:700;line-height:1;color:#fff;}
+.post-day-of{font-size:9px;color:rgba(255,255,255,0.35);letter-spacing:2px;}
+.post-mid{display:flex;flex-direction:column;}
+.post-km{font-size:72px;font-weight:700;line-height:1;letter-spacing:-3px;color:#fff;}
+.post-km-lbl{font-size:10px;color:rgba(255,255,255,0.35);letter-spacing:5px;margin-top:4px;}
+.post-bot{display:flex;justify-content:space-between;align-items:flex-end;}
+.post-status{font-size:10px;color:rgba(255,255,255,0.4);font-style:italic;}
+.post-hash{font-size:8px;color:rgba(255,255,255,0.25);letter-spacing:1px;}
+.post-prog-track{height:2px;background:rgba(255,255,255,0.08);margin-top:10px;border-radius:1px;}
+.post-prog-fill{height:2px;background:#fff;border-radius:1px;}
+.photo-label{display:flex;align-items:center;justify-content:center;padding:12px;background:var(--bg3);border:0.5px solid var(--b);border-radius:6px;color:var(--d1);font-size:10px;letter-spacing:3px;cursor:pointer;}
+.photo-label:hover{border-color:var(--w);}
+.photo-input{display:none;}
+.modal-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.modal-btn{padding:14px;border:0.5px solid var(--b);border-radius:6px;color:var(--w);font-family:'Courier New',monospace;font-size:10px;letter-spacing:2px;cursor:pointer;background:transparent;}
+.modal-btn.primary{background:var(--w);color:var(--bg);border-color:var(--w);font-weight:700;}
+.modal-close{padding:10px;background:transparent;border:none;color:var(--d3);font-family:'Courier New',monospace;font-size:10px;letter-spacing:3px;cursor:pointer;text-align:center;}
+
+/* TAGE */
+.cal-hdr{padding:24px 24px 16px;flex-shrink:0;}
+.cal-title{font-size:13px;font-weight:700;letter-spacing:3px;}
+.cal-sub{font-size:9px;color:var(--d2);letter-spacing:2px;margin-top:4px;}
+.cal-grid{padding:0 24px;display:flex;flex-direction:column;gap:1px;}
+.cal-week-lbl{font-size:8px;color:var(--d3);letter-spacing:4px;padding:14px 0 8px;}
+.cal-row{display:flex;align-items:center;padding:13px 12px;border-radius:6px;cursor:pointer;}
+.cal-row:hover{background:var(--bg3);}
+.cal-row.is-today{background:var(--bg3);border:0.5px solid var(--b);}
+.cal-row.is-future{opacity:0.3;cursor:default;pointer-events:none;}
+.cal-daynum{font-size:10px;color:var(--d2);letter-spacing:1px;min-width:48px;}
+.cal-km{font-size:16px;font-weight:700;min-width:72px;}
+.cal-note{font-size:10px;color:var(--d2);flex:1;font-style:italic;}
+.cal-check{font-size:13px;min-width:20px;text-align:right;}
+
+/* STATS */
+.stats-hdr{padding:24px 24px 20px;border-bottom:0.5px solid var(--b);flex-shrink:0;}
+.stats-title{font-size:13px;font-weight:700;letter-spacing:3px;}
+.stats-body{padding:20px 24px 0;}
+.stats-sec-lbl{font-size:9px;color:var(--d2);letter-spacing:4px;margin-bottom:14px;}
+.big-stat{margin-bottom:20px;}
+.big-val{font-size:52px;font-weight:700;line-height:1;letter-spacing:-2px;}
+.big-lbl{font-size:9px;color:var(--d2);letter-spacing:2px;margin-top:4px;}
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.scard{padding:14px 16px;border:0.5px solid var(--b);border-radius:6px;}
+.scard-val{font-size:24px;font-weight:700;}
+.scard-lbl{font-size:8px;color:var(--d2);letter-spacing:2px;margin-top:4px;}
+.pct-row{display:flex;align-items:center;gap:8px;}
+.pct-logo{width:22px;height:22px;flex-shrink:0;}
+
+/* SETTINGS */
+.set-hdr{padding:24px 24px 20px;border-bottom:0.5px solid var(--b);flex-shrink:0;}
+.set-title{font-size:13px;font-weight:700;letter-spacing:3px;}
+.set-body{padding:20px 24px 0;}
+.set-sec-lbl{font-size:9px;color:var(--d2);letter-spacing:4px;margin-bottom:14px;}
+.set-row{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:0.5px solid var(--d4);}
+.set-name{font-size:12px;}
+.set-val{font-size:12px;color:var(--d2);}
+.set-input{background:var(--bg3);border:0.5px solid var(--b);border-radius:4px;padding:7px 10px;color:var(--w);font-family:'Courier New',monospace;font-size:12px;outline:none;width:150px;text-align:right;-webkit-appearance:none;}
+.variant-wrap{margin-bottom:4px;}
+.variant-selector{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
+.variant-btn{padding:12px 4px;background:var(--bg3);border:0.5px solid var(--b);border-radius:6px;color:var(--d2);font-family:'Courier New',monospace;font-size:10px;letter-spacing:1px;cursor:pointer;text-align:center;transition:all 0.15s;line-height:1.4;}
+.variant-btn.active{background:var(--w);color:var(--bg);border-color:var(--w);font-weight:700;}
+.variant-details{padding:12px 14px;background:var(--bg3);border-radius:6px;border:0.5px solid var(--b);display:flex;flex-direction:column;gap:8px;margin-bottom:4px;}
+.vd-row{display:flex;justify-content:space-between;align-items:center;}
+.vd-lbl{font-size:9px;color:var(--d2);letter-spacing:2px;}
+.vd-val{font-size:11px;font-weight:700;}
+.reset-btn{margin:28px 0 0;padding:14px;background:transparent;border:0.5px solid var(--b);border-radius:6px;color:var(--d2);font-family:'Courier New',monospace;font-size:10px;letter-spacing:3px;cursor:pointer;width:100%;}
+.reset-btn:hover{border-color:var(--w);color:var(--w);}
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+
+<!-- FINISHER SCREEN -->
+<div class="finisher-screen" id="finisher-screen">
+  <svg class="finisher-logo" viewBox="0 0 300 300">
+    <text x="150" y="46" text-anchor="middle" font-family="'Courier New',monospace" font-size="12" fill="#fff" letter-spacing="9" opacity="0.55">THE</text>
+    <g transform="translate(150,146) rotate(-12)">
+      <circle cx="-32" cy="-38" r="28" fill="none" stroke="#fff" stroke-width="11"/>
+      <circle cx="32" cy="38" r="28" fill="none" stroke="#fff" stroke-width="11"/>
+      <line x1="-52" y1="60" x2="52" y2="-60" stroke="#fff" stroke-width="11" stroke-linecap="round"/>
+    </g>
+    <rect x="80" y="240" width="140" height="0.8" fill="#fff" opacity="0.18"/>
+    <text x="150" y="262" text-anchor="middle" font-family="'Courier New',monospace" font-size="14" font-weight="700" fill="#fff" letter-spacing="7" opacity="0.75">GRIND</text>
+  </svg>
+  <div class="finisher-title">21 TAGE. KEIN SKIP.</div>
+  <div class="finisher-headline">Du hast es<br>durchgezogen.</div>
+  <div class="finisher-divider"></div>
+  <div class="finisher-text">
+    Nicht weil es leicht war.<br>
+    Sondern weil du jeden Tag<br>
+    neu entschieden hast weiterzumachen.<br><br>
+    Das ist keine Fitness-Leistung.<br>
+    Das ist mentale Stärke.
+  </div>
+  <div class="finisher-stats">
+    <div class="finisher-stat">
+      <div class="finisher-stat-val" id="fin-total">320,3</div>
+      <div class="finisher-stat-lbl">KM IN 21 TAGEN</div>
+    </div>
+    <div class="finisher-stat">
+      <div class="finisher-stat-val" id="fin-last">33,6</div>
+      <div class="finisher-stat-lbl">KM AN TAG 21</div>
+    </div>
+    <div class="finisher-stat">
+      <div class="finisher-stat-val" id="fin-week3">180,2</div>
+      <div class="finisher-stat-lbl">KM LETZTE WOCHE</div>
+    </div>
+    <div class="finisher-stat">
+      <div class="finisher-stat-val">21</div>
+      <div class="finisher-stat-lbl">TAGE DURCHGEHALTEN</div>
+    </div>
+  </div>
+  <button class="finisher-btn" onclick="shareFinisher()">FINISHER TEILEN ↗</button>
+  <button class="finisher-reset" onclick="resetFromFinisher()">CHALLENGE NEU STARTEN</button>
+  <div class="finisher-hash">#THE10PERCENTGRIND · SEASON 1 · FINISHER</div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModalBg(event)">
+<div class="modal" onclick="event.stopPropagation()">
+  <div class="modal-title">POST ERSTELLEN · TAG <span id="modal-day-title">01</span></div>
+  <div class="post-card" id="post-card">
+    <div class="post-photo" id="post-photo"></div>
+    <div class="post-inner">
+      <div class="post-top">
+        <svg class="post-logo" viewBox="0 0 300 300">
+          <text x="150" y="46" text-anchor="middle" font-family="'Courier New',monospace" font-size="12" fill="#fff" letter-spacing="9" opacity="0.55">THE</text>
+          <g transform="translate(150,146) rotate(-12)">
+            <circle cx="-32" cy="-38" r="28" fill="none" stroke="#fff" stroke-width="11"/>
+            <circle cx="32" cy="38" r="28" fill="none" stroke="#fff" stroke-width="11"/>
+            <line x1="-52" y1="60" x2="52" y2="-60" stroke="#fff" stroke-width="11" stroke-linecap="round"/>
+          </g>
+          <rect x="80" y="240" width="140" height="0.8" fill="#fff" opacity="0.18"/>
+          <text x="150" y="262" text-anchor="middle" font-family="'Courier New',monospace" font-size="14" font-weight="700" fill="#fff" letter-spacing="7" opacity="0.75">GRIND</text>
+        </svg>
+        <div class="post-day-block">
+          <div class="post-day-lbl">DAY</div>
+          <div class="post-day-num" id="post-day-num">01</div>
+          <div class="post-day-of">OF 21</div>
+        </div>
+      </div>
+      <div class="post-mid">
+        <div class="post-km" id="post-km">5,0</div>
+        <div class="post-km-lbl">KM TODAY</div>
+      </div>
+      <div>
+        <div class="post-bot">
+          <div class="post-status" id="post-status">easy.</div>
+          <div class="post-hash">#THE10PERCENTGRIND</div>
+        </div>
+        <div class="post-prog-track"><div class="post-prog-fill" id="post-prog" style="width:0%"></div></div>
+      </div>
+    </div>
+  </div>
+  <label class="photo-label" for="photo-input">+ FOTO ALS HINTERGRUND</label>
+  <input class="photo-input" type="file" id="photo-input" accept="image/*" onchange="addPhoto(event)">
+  <div class="modal-actions">
+    <button class="modal-btn" onclick="sharePost()">TEILEN ↗</button>
+    <button class="modal-btn primary" onclick="savePost()">ALS BILD ↓</button>
+  </div>
+  <button class="modal-close" onclick="closeModal()">SCHLIESSEN</button>
+</div>
+</div>
+
+<!-- HOME -->
+<div class="screen active" id="screen-home">
+  <div class="header">
+    <svg class="logo-svg" viewBox="0 0 300 300">
+      <text x="150" y="46" text-anchor="middle" font-family="'Courier New',monospace" font-size="12" fill="#fff" letter-spacing="9" opacity="0.55">THE</text>
+      <g transform="translate(150,146) rotate(-12)">
+        <circle cx="-32" cy="-38" r="28" fill="none" stroke="#fff" stroke-width="11"/>
+        <circle cx="32" cy="38" r="28" fill="none" stroke="#fff" stroke-width="11"/>
+        <line x1="-52" y1="60" x2="52" y2="-60" stroke="#fff" stroke-width="11" stroke-linecap="round"/>
+      </g>
+      <rect x="80" y="240" width="140" height="0.8" fill="#fff" opacity="0.18"/>
+      <text x="150" y="262" text-anchor="middle" font-family="'Courier New',monospace" font-size="14" font-weight="700" fill="#fff" letter-spacing="7" opacity="0.75">GRIND</text>
+    </svg>
+    <div class="header-date" id="hdr-date"></div>
+  </div>
+
+  <!-- MISSED DAYS BANNER -->
+  <div class="missed-banner" id="missed-banner">
+    <div class="missed-title">VERPASSTE TAGE</div>
+    <div class="missed-days" id="missed-days"></div>
+    <div class="missed-note">Diese Tage wurden noch nicht abgehakt. Tippe auf einen Tag um ihn nachzutragen.</div>
+  </div>
+
+  <div class="home-hero">
+    <div class="home-day-label" id="h-day-lbl">DAY 01 OF 21</div>
+    <div class="home-km" id="h-km">5,0</div>
+    <div class="home-km-label">KM TODAY</div>
+    <div class="home-status" id="h-status">easy.</div>
+  </div>
+  <div class="home-progress">
+    <div class="prog-track"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+    <div class="prog-labels">
+      <span class="prog-lbl">TAG 1</span>
+      <span class="prog-lbl">TAG 21</span>
+    </div>
+  </div>
+  <div class="home-divider"></div>
+  <div class="home-stats">
+    <div class="hstat"><div class="hstat-val" id="h-done">0</div><div class="hstat-lbl">DONE</div></div>
+    <div class="hstat"><div class="hstat-val" id="h-total">0,0</div><div class="hstat-lbl">KM TOTAL</div></div>
+    <div class="hstat"><div class="hstat-val" id="h-left">21</div><div class="hstat-lbl">VERBLEIBEND</div></div>
+  </div>
+  <button class="complete-btn" id="complete-btn" onclick="completeDay()">TAG ABHAKEN ✓</button>
+</div>
+
+<!-- TAGE -->
+<div class="screen" id="screen-cal">
+  <div class="cal-hdr">
+    <div class="cal-title">21 TAGE</div>
+    <div class="cal-sub" id="cal-sub">TIPPE AUF EINEN TAG ZUM ABHAKEN</div>
+  </div>
+  <div class="cal-grid" id="cal-grid"></div>
+</div>
+
+<!-- STATS -->
+<div class="screen" id="screen-stats">
+  <div class="stats-hdr"><div class="stats-title">STATISTIKEN</div></div>
+  <div class="stats-body">
+    <div class="stats-sec-lbl">GESAMT</div>
+    <div class="big-stat">
+      <div class="big-val" id="s-km">0,0</div>
+      <div class="big-lbl">KM GELAUFEN</div>
+    </div>
+    <div class="sgrid">
+      <div class="scard"><div class="scard-val" id="s-days">0</div><div class="scard-lbl">TAGE ABGESCHLOSSEN</div></div>
+      <div class="scard"><div class="scard-val" id="s-rem">320,3</div><div class="scard-lbl">KM VERBLEIBEND</div></div>
+      <div class="scard">
+        <div class="pct-row">
+          <svg class="pct-logo" viewBox="0 0 300 300">
+            <g transform="translate(150,150) rotate(-12)">
+              <circle cx="-32" cy="-38" r="28" fill="none" stroke="#fff" stroke-width="11"/>
+              <circle cx="32" cy="38" r="28" fill="none" stroke="#fff" stroke-width="11"/>
+              <line x1="-52" y1="60" x2="52" y2="-60" stroke="#fff" stroke-width="11" stroke-linecap="round"/>
+            </g>
+          </svg>
+          <div class="scard-val" id="s-pct">0,0</div>
+        </div>
+        <div class="scard-lbl" id="s-pct-lbl">VON 320,3 KM</div>
+      </div>
+      <div class="scard"><div class="scard-val" id="s-missed">0</div><div class="scard-lbl">VERPASSTE TAGE</div></div>
+    </div>
+    <div style="height:24px"></div>
+    <div class="stats-sec-lbl">LETZTE WOCHE · TAG 15–21</div>
+    <div class="big-stat">
+      <div class="big-val">180,2</div>
+      <div class="big-lbl">KM · DER HÄRTESTE TEIL</div>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div class="screen" id="screen-settings">
+  <div class="set-hdr"><div class="set-title">EINSTELLUNGEN</div></div>
+  <div class="set-body">
+    <div class="set-sec-lbl">VARIANTE</div>
+    <div class="variant-selector">
+      <button class="variant-btn" id="vbtn-entry" onclick="setVariant('entry')">ENTRY<br><span style="font-size:9px;opacity:0.6">3 km Start</span></button>
+      <button class="variant-btn active" id="vbtn-original" onclick="setVariant('original')">ORIGINAL<br><span style="font-size:9px;opacity:0.6">5 km Start</span></button>
+    </div>
+    <div class="variant-details">
+      <div class="vd-row"><span class="vd-lbl">START</span><span class="vd-val" id="vd-start">5,0 km</span></div>
+      <div class="vd-row"><span class="vd-lbl">STEIGERUNG</span><span class="vd-val">+10% täglich</span></div>
+      <div class="vd-row"><span class="vd-lbl">TAG 21</span><span class="vd-val" id="vd-last">33,6 km</span></div>
+      <div class="vd-row"><span class="vd-lbl">GESAMT</span><span class="vd-val" id="vd-total">320,3 km</span></div>
+      <div class="vd-row"><span class="vd-lbl">LETZTE WOCHE</span><span class="vd-val" id="vd-week3">180,2 km</span></div>
+    </div>
+    <div class="set-sec-lbl" style="margin-top:20px;">STARTDATUM</div>
+    <div class="set-row"><span class="set-name">Datum</span><input class="set-input" type="date" id="start-input" onchange="saveStart()"/></div>
+    <div style="height:20px"></div>
+    <div class="set-sec-lbl">TÄGLICHE ROUTINE</div>
+    <div style="padding:14px 16px;background:var(--bg3);border-radius:6px;border:0.5px solid var(--b);">
+      <div style="font-size:11px;color:var(--d2);line-height:1.7;letter-spacing:0.5px;">
+        Stell dir in der <strong style="color:var(--w);">Uhr-App</strong> einen täglichen Wecker ein.<br>
+        Wiederholung: jeden Tag.<br>
+        Nur du entscheidest wann du rausgehst —<br>aber du entscheidest es jeden Tag neu.
+      </div>
+    </div>
+    <button class="reset-btn" onclick="resetAll()">CHALLENGE ZURÜCKSETZEN</button>
+  </div>
+</div>
+
+<nav class="nav">
+  <button class="nav-btn active" onclick="go('home',this)"><span class="nav-icon">◉</span><span class="nav-label">HEUTE</span></button>
+  <button class="nav-btn" onclick="go('cal',this)"><span class="nav-icon">▤</span><span class="nav-label">TAGE</span></button>
+  <button class="nav-btn" onclick="go('stats',this)"><span class="nav-icon">↑</span><span class="nav-label">STATS</span></button>
+  <button class="nav-btn" onclick="go('settings',this)"><span class="nav-icon">◎</span><span class="nav-label">EINST.</span></button>
+</nav>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+const VARIANTS={
+  entry:{
+    name:'ENTRY',
+    km:[3.0,3.3,3.6,4.0,4.4,4.8,5.3,5.8,6.4,7.1,7.8,8.6,9.4,10.4,11.4,12.5,13.8,15.2,16.7,18.3,20.2],
+    total:192.0, week3:108.1, last:20.2, start:3.0
+  },
+  original:{
+    name:'ORIGINAL',
+    km:[5.0,5.5,6.1,6.7,7.3,8.1,8.9,9.7,10.7,11.8,13.0,14.3,15.7,17.3,19.0,20.9,23.0,25.3,27.8,30.6,33.6],
+    total:320.3, week3:180.2, last:33.6, start:5.0
+  }
+};
+const STATUS=["easy.","easy.","easy.","getting real.","getting real.","getting real.","getting real.","it's real.","it's real.","it's real.","heavy.","heavy.","heavy.","heavy.","brutal.","brutal.","brutal.","brutal.","brutal.","no way back.","done."];
+
+let state=JSON.parse(localStorage.getItem('grind_v7')||'null')||{startDate:null,done:[],variant:'original'};
+function save(){localStorage.setItem('grind_v7',JSON.stringify(state));}
+function fmt(n){return n.toFixed(1).replace('.',',');}
+function pad(n){return String(n).padStart(2,'0');}
+
+function getV(){return VARIANTS[state.variant||'original'];}
+function getCurrentDay(){
+  if(!state.startDate) return 1;
+  const diff=Math.floor((Date.now()-new Date(state.startDate))/86400000);
+  return Math.min(21,Math.max(1,diff+1));
+}
+function isTodayDone(){return state.done.includes(getCurrentDay()-1);}
+function getDoneKm(){return state.done.reduce((sum,i)=>sum+getV().km[i],0);}
+
+function getMissedDays(){
+  if(!state.startDate) return [];
+  const day=getCurrentDay();
+  const missed=[];
+  for(let i=0;i<day-1;i++){
+    if(!state.done.includes(i)) missed.push(i);
+  }
+  return missed;
+}
+
+function isFinished(){
+  return state.done.length===21;
+}
+
+function updateHome(){
+  const day=getCurrentDay(),idx=day-1;
+  const doneKm=getDoneKm();
+  const todayDone=isTodayDone();
+  const missed=getMissedDays();
+  const now=new Date();
+
+  document.getElementById('hdr-date').textContent=pad(now.getDate())+'.'+pad(now.getMonth()+1)+'.'+now.getFullYear();
+  document.getElementById('h-day-lbl').textContent='DAY '+pad(day)+' OF 21';
+  document.getElementById('h-km').textContent=fmt(getV().km[idx]);
+  document.getElementById('h-status').textContent=STATUS[idx];
+  document.getElementById('prog-fill').style.width=(doneKm/getV().total*100)+'%';
+  document.getElementById('h-done').textContent=state.done.length;
+  document.getElementById('h-total').textContent=fmt(doneKm);
+  document.getElementById('h-left').textContent=21-state.done.length;
+
+  const btn=document.getElementById('complete-btn');
+  if(todayDone){btn.textContent='✓ TAG '+day+' ERLEDIGT';btn.classList.add('done');}
+  else{btn.textContent='TAG '+day+' ABHAKEN ✓';btn.classList.remove('done');}
+
+  // Missed days banner
+  const banner=document.getElementById('missed-banner');
+  const missedEl=document.getElementById('missed-days');
+  if(missed.length>0){
+    banner.classList.add('show');
+    missedEl.innerHTML='';
+    missed.forEach(i=>{
+      const btn=document.createElement('button');
+      btn.className='missed-day-btn';
+      btn.textContent='TAG '+(i+1)+' · '+fmt(getV().km[i])+' km';
+      btn.onclick=()=>completeDayByIndex(i);
+      missedEl.appendChild(btn);
+    });
+  } else {
+    banner.classList.remove('show');
+  }
+}
+
+function updateCal(){
+  const v=getV(),day=getCurrentDay();
+  const sub=document.getElementById('cal-sub');
+  if(sub) sub.textContent=v.name+' · TIPPE ZUM ABHAKEN';
+  const grid=document.getElementById('cal-grid');
+  grid.innerHTML='';
+  for(let i=0;i<21;i++){
+    if(i===0||i===7||i===14){
+      const wl=document.createElement('div');
+      wl.className='cal-week-lbl';
+      wl.textContent='WOCHE '+(Math.floor(i/7)+1);
+      grid.appendChild(wl);
+    }
+    const done=state.done.includes(i),isToday=i===day-1,future=i>day-1;
+    const row=document.createElement('div');
+    row.className='cal-row'+(isToday?' is-today':'')+(future?' is-future':'');
+    row.innerHTML=`<span class="cal-daynum">TAG ${pad(i+1)}</span><span class="cal-km">${fmt(getV().km[i])} km</span><span class="cal-note">${STATUS[i]}</span><span class="cal-check">${done?'✓':isToday?'◎':''}</span>`;
+    if(!future){
+      row.onclick=()=>{
+        if(!done) completeDayByIndex(i);
+        else showToast('TAG '+(i+1)+' BEREITS ABGEHAKT');
+      };
+    }
+    grid.appendChild(row);
+  }
+}
+
+function updateStats(){
+  const doneKm=getDoneKm();
+  const missed=getMissedDays();
+  document.getElementById('s-km').textContent=fmt(doneKm);
+  document.getElementById('s-days').textContent=state.done.length;
+  document.getElementById('s-rem').textContent=fmt(Math.max(0,getV().total-doneKm));
+  document.getElementById('s-pct').textContent=(doneKm/getV().total*100).toFixed(1).replace('.',',');
+  document.getElementById('s-missed').textContent=missed.length;
+}
+
+function completeDayByIndex(idx){
+  if(state.done.includes(idx)) return;
+  if(idx===0&&!state.startDate){
+    const now=new Date();
+    state.startDate=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate());
+    const inp=document.getElementById('start-input');
+    if(inp) inp.value=state.startDate;
+  }
+  state.done.push(idx);
+  save();
+  updateAll();
+  // Check if finished
+  if(isFinished()){
+    setTimeout(()=>showFinisher(),600);
+  } else {
+    openModal(idx);
+  }
+}
+
+function completeDay(){
+  completeDayByIndex(getCurrentDay()-1);
+}
+
+function showFinisher(){
+  const v=getV();
+  const ft=document.getElementById('fin-total');
+  const fl=document.getElementById('fin-last');
+  const fw=document.getElementById('fin-week3');
+  if(ft) ft.textContent=fmt(v.total);
+  if(fl) fl.textContent=fmt(v.last);
+  if(fw) fw.textContent=fmt(v.week3);
+  document.getElementById('finisher-screen').classList.add('show');
+}
+
+function shareFinisher(){
+  const v=getV(),text='21 Tage. '+fmt(v.total)+' km. Kein Skip.\n\nThe 10% Grind — Season 1 — FINISHER\n\n#THE10PERCENTGRIND #NOEASYDAYS';
+  if(navigator.share){navigator.share({title:'The 10% Grind — Finisher',text}).catch(()=>{});}
+  else{navigator.clipboard.writeText(text).then(()=>showToast('TEXT KOPIERT'));}
+}
+
+function resetFromFinisher(){
+  if(!confirm('Challenge zurücksetzen und neu starten?')) return;
+  document.getElementById('finisher-screen').classList.remove('show');
+  state={startDate:null,done:[]};save();
+  document.getElementById('start-input').value='';
+  updateAll();
+  showToast('BEREIT FÜR SEASON 2');
+}
+
+function openModal(idx){
+  const day=idx+1;
+  const pct=Math.round((getDoneKm()/getV().total*100));
+  document.getElementById('modal-day-title').textContent=pad(day);
+  document.getElementById('post-day-num').textContent=pad(day);
+  document.getElementById('post-km').textContent=fmt(getV().km[idx]);
+  document.getElementById('post-status').textContent=STATUS[idx];
+  document.getElementById('post-prog').style.width=pct+'%';
+  document.getElementById('post-photo').style.backgroundImage='';
+  document.getElementById('photo-input').value='';
+  document.getElementById('modal-overlay').classList.add('show');
+}
+
+function closeModalBg(e){if(e.target===document.getElementById('modal-overlay'))closeModal();}
+function closeModal(){document.getElementById('modal-overlay').classList.remove('show');}
+
+function addPhoto(e){
+  const file=e.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{document.getElementById('post-photo').style.backgroundImage=`url('${ev.target.result}')`;};
+  reader.readAsDataURL(file);
+}
+
+function sharePost(){
+  const day=parseInt(document.getElementById('post-day-num').textContent);
+  const text=`DAY ${pad(day)} / 21 ✓\n${fmt(getV().km[day-1])} km\n\n#THE10PERCENTGRIND #NOEASYDAYS`;
+  if(navigator.share){navigator.share({title:'The 10% Grind',text}).catch(()=>{});}
+  else{navigator.clipboard.writeText(text).then(()=>showToast('TEXT KOPIERT'));}
+}
+
+function savePost(){
+  showToast('WIRD ERSTELLT...');
+  const card=document.getElementById('post-card');
+  html2canvas(card,{backgroundColor:'#0A0A0A',scale:3,useCORS:true,allowTaint:true,logging:false})
+  .then(canvas=>{
+    const link=document.createElement('a');
+    const day=document.getElementById('post-day-num').textContent;
+    link.download='the10grind_day'+day+'.png';
+    link.href=canvas.toDataURL('image/png');
+    link.click();
+    showToast('GESPEICHERT ✓');
+  }).catch(()=>{
+    html2canvas(card,{backgroundColor:'#0A0A0A',scale:2,useCORS:true})
+    .then(canvas=>{window.open(canvas.toDataURL('image/png'));showToast('BILD ÖFFNEN & SPEICHERN');});
+  });
+}
+
+function saveStart(){
+  const v=document.getElementById('start-input').value;
+  if(!v)return;
+  state.startDate=v;save();updateAll();showToast('STARTDATUM GESPEICHERT');
+}
+
+function resetAll(){
+  if(!confirm('Challenge wirklich zurücksetzen?'))return;
+  state={startDate:null,done:[]};save();
+  document.getElementById('start-input').value='';
+  document.getElementById('finisher-screen').classList.remove('show');
+  updateAll();showToast('ZURÜCKGESETZT');
+}
+
+
+
+function go(name,btn){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  if(btn)btn.classList.add('active');
+  updateAll();
+}
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2400);
+}
+
+function setVariant(key){
+  if(state.done.length>0){
+    if(!confirm('Variante wechseln setzt den Fortschritt zurück. Fortfahren?')) return;
+  }
+  state.variant=key;
+  state.done=[];
+  state.startDate=null;
+  document.getElementById('start-input').value='';
+  save();
+  updateAll();
+  showToast(VARIANTS[key].name+' AKTIVIERT');
+}
+
+function updateSettingsUI(){
+  const v=getV();
+  ['entry','original'].forEach(k=>{
+    const btn=document.getElementById('vbtn-'+k);
+    if(btn) btn.classList.toggle('active',k===(state.variant||'original'));
+  });
+  const vs=document.getElementById('vd-start');
+  const vl=document.getElementById('vd-last');
+  const vt=document.getElementById('vd-total');
+  const vw=document.getElementById('vd-week3');
+  if(vs) vs.textContent=fmt(v.start)+' km';
+  if(vl) vl.textContent=fmt(v.last)+' km';
+  if(vt) vt.textContent=fmt(v.total)+' km';
+  if(vw) vw.textContent=fmt(v.week3)+' km';
+}
+
+function updateAll(){updateHome();updateCal();updateStats();updateSettingsUI();}
+
+// Check if already finished on load
+if(state.startDate) document.getElementById('start-input').value=state.startDate;
+
+updateAll();
+if(isFinished()) setTimeout(()=>showFinisher(),300);
+</script>
+</body>
+</html>
